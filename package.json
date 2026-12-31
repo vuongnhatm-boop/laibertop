@@ -1,0 +1,13 @@
+{
+  "name": "laibertop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LaiberTop — Ứng dụng điền, lưu trữ máy chủ và in Phiếu Thông Tin Năm Học 2026 – 2027 (Trường PTDTNT THPT Lào Cai).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node --check app.js && node --check api/_supabase.js && node --check api/health.js && node --check api/reports/index.js && node --check \"api/reports/[id].js\""
+  }
+}

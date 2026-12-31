@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="LaiberTop — Điền trực tiếp, lưu trữ máy chủ, chia sẻ và in Phiếu Thông Tin Năm Học 2026 – 2027 (Trường PTDTNT THPT Lào Cai) chuẩn 2 trang A4." />
+  <title>LaiberTop — Phiếu Thông Tin Thi Đua 2026 – 2027 | PTDTNT THPT Lào Cai</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Toolbar (hidden when printing) -->
+  <header class="toolbar no-print">
+    <div class="toolbar-brand">
+      <div class="brand-badge" aria-hidden="true">LT</div>
+      <div class="brand-copy">
+        <div class="brand-title">LaiberTop · Phiếu Thi Đua Tuần</div>
+        <div class="brand-sub">Trường PTDTNT THPT Lào Cai · 2026 – 2027</div>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <div class="cloud-pill" id="cloudStatusPill" role="status" aria-live="polite" title="Trạng thái kết nối máy chủ">
+        <span class="status-dot" id="cloudStatusDot" aria-hidden="true"></span>
+        <span id="cloudStatusLabel">Đang kết nối...</span>
+      </div>
+
+      <button type="button" class="btn btn-secondary" id="openDrawerBtn" aria-controls="cloudDrawer" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>
+        <span>Kho máy chủ</span>
+        <span class="count-badge" id="serverCountBadge">0</span>
+      </button>
+
+      <button type="button" class="btn btn-primary" id="saveServerBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+        <span>Lưu máy chủ</span>
+      </button>
+
+      <button type="button" class="btn btn-dark" id="printBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+        <span>In / PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Secondary utility bar -->
+  <nav class="utility-bar no-print" aria-label="Công cụ nhanh">
+    <div class="utility-group">
+      <label class="toggle-chip" title="Tự động cộng tổng tiết nghỉ, tổng giờ học và ĐTĐ_T = ĐTĐ_C + ĐT − ĐP">
+        <input type="checkbox" id="autoCalcToggle" checked />
+        <span>Tự động tính</span>
+      </label>
+
+      <button type="button" class="util-btn" id="calcAvgBtn" title="Tính trung bình cộng điểm hoạt động mục 2b vào ô ĐTĐ_NG">
+        Tính TB ĐTĐ<sub>NG</sub>
+      </button>
+
+      <button type="button" class="util-btn" id="fillZerosBtn" title="Điền 0 vào tất cả các ô số còn trống theo lưu ý cuối phiếu">
+        Điền 0 ô trống
+      </button>
+
+      <button type="button" class="util-btn" id="sampleBtn" title="Nạp thử dữ liệu mẫu từ ảnh chụp Tuần 16 - Lớp 11A2">
+        Mẫu Tuần 16
+      </button>
+
+      <button type="button" class="util-btn" id="copyLinkBtn" title="Sao chép đường dẫn chia sẻ phiếu hiện tại">
+        Sao chép link
+      </button>
+    </div>
+
+    <div class="utility-group">
+      <button type="button" class="util-btn" id="exportJsonBtn" title="Tải file JSON sao lưu">
+        Xuất JSON
+      </button>
+      <label class="util-btn file-label" title="Nhập file JSON đã sao lưu">
+        Nhập JSON
+        <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+      </label>
+      <button type="button" class="util-btn util-danger" id="clearBtn" title="Xóa trắng toàn bộ nội dung đang nhập">
+        Xóa trắng
+      </button>
+    </div>
+  </nav>
+
+  <!-- Status strip -->
+  <div class="status-bar no-print" id="statusBar">
+    <div class="status-left">
+      <span id="currentDocBadge" class="doc-badge">Bản nháp mới</span>
+      <span id="statusText">Nhấp trực tiếp vào từng ô trên phiếu để điền. Dữ liệu tự lưu nháp trên trình duyệt.</span>
+    </div>
+    <span id="warningSummary" class="warn-summary" role="alert"></span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <form id="reportForm" autocomplete="off">
+      <!-- ==================== TRANG 1 ==================== -->
+      <section class="a4-page" id="page1" aria-label="Trang 1">
+        <div class="page-tag no-print">Trang 1 / 2</div>
+
+        <div class="doc-header">
+          <div class="school-block">
+            <div class="school-name">TRƯỜNG PTDTNT THPT LÀO CAI</div>
+            <div class="class-line">
+              <label for="field-lop">Lớp:</label>
+              <input id="field-lop" type="text" name="lop" class="dotted-input inline-w-sm" data-label="Lớp" placeholder="VD: 11A2" />
+            </div>
+          </div>
+          <div class="doc-title-block">
+            <h1>PHIẾU THÔNG TIN NĂM HỌC 2026 – 2027</h1>
+            <div class="week-line">
+              <label for="field-tuan" class="bold">TUẦN:</label>
+              <input id="field-tuan" type="text" name="tuan" class="dotted-input inline-w-xs center-text" data-label="Tuần" placeholder="16" />
+            </div>
+          </div>
+        </div>
+
+        <h2 class="sec-a">A/ Kết quả thi đua trong tuần</h2>
+        <h3 class="sec-roman">I, Kết quả thi đua từng mặt</h3>
+
+        <h4 class="sec-num">1, Học tập :</h4>
+
+        <div class="sub-block">
+          <p class="sub-title">a, Kết quả xếp loại truy bài và hát đầu giờ buổi học sáng:</p>
+          <div class="indent-line">
+            <span class="star">*</span>
+            <label for="field-dtd-tb"><strong>ĐTĐ<sub>TB</sub> :</strong></label>
+            <input id="field-dtd-tb" type="text" inputmode="decimal" name="dtd_tb" class="dotted-input inline-w-sm center-text num-field" data-max="3" data-label="ĐTĐ_TB" />
+            <span class="hint-text">( ĐTĐ<sub>TB</sub> không quá 3,0 điểm ).</span>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <p class="sub-title">b, Chuyên cần ( CC ) học tập sáng, chiều, tối:</p>
+          <div class="indent-line">
+            <span class="star">*</span>
+            <label for="field-tong-nghi"><strong>Tổng số tiết nghỉ :</strong></label>
+            <input id="field-tong-nghi" type="text" inputmode="numeric" name="tong_nghi" class="dotted-input inline-w-xs center-text num-field auto-target" data-label="Tổng số tiết nghỉ" />
+            <span>tiết ( CP :</span>
+            <input type="text" inputmode="numeric" name="tong_cp" class="dotted-input inline-w-xs center-text num-field auto-target" aria-label="Tổng số tiết nghỉ có phép" data-label="Tổng CP" />
+            <span>, KP :</span>
+            <input type="text" inputmode="numeric" name="tong_kp" class="dotted-input inline-w-xs center-text num-field auto-target" aria-label="Tổng số tiết nghỉ không phép" data-label="Tổng KP" />
+            <span>) ( Để tính tỷ lệ CC )</span>
+          </div>
+          <div class="indent-sub italic">Chia ra :</div>
+          <div class="indent-line tight">
+            <span>- T.Số tiết nghỉ học CK (sáng, chiều kể cả học nghề ) CP :</span>
+            <input type="text" inputmode="numeric" name="ck_cp" class="dotted-input inline-w-xs center-text num-field cc-part" data-type="cp" aria-label="Tiết nghỉ chính khóa có phép" data-label="Nghỉ CK CP" />
+            <span>, KP :</span>
+            <input type="text" inputmode="numeric" name="ck_kp" class="dotted-input inline-w-xs center-text num-field cc-part" data-type="kp" aria-label="Tiết nghỉ chính khóa không phép" data-label="Nghỉ CK KP" />
+          </div>
+          <div class="indent-line tight">
+            <span>- T.Số tiết nghỉ tự học (sáng , chiều, tối ) CP :</span>
+            <input type="text" inputmode="numeric" name="th_cp" class="dotted-input inline-w-xs center-text num-field cc-part" data-type="cp" aria-label="Tiết nghỉ tự học có phép" data-label="Nghỉ tự học CP" />
+            <span>, KP :</span>
+            <input type="text" inputmode="numeric" name="th_kp" class="dotted-input inline-w-xs center-text num-field cc-part" data-type="kp" aria-label="Tiết nghỉ tự học không phép" data-label="Nghỉ tự học KP" />
+          </div>
+          <div class="indent-line tight">
+            <span>- T.Số tiết nghỉ BD, PĐ: CP :</span>
+            <input type="text" inputmode="numeric" name="bd_cp" class="dotted-input inline-w-xs center-text num-field cc-part" data-type="cp" aria-label="Tiết nghỉ bồi dưỡng phụ đạo có phép" data-label="Nghỉ BD, PĐ CP" />
+            <span>, KP :</span>
+            <input type="text" inputmode="numeric" name="bd_kp" class="dotted-input inline-w-xs center-text num-field cc-part" data-type="kp" aria-label="Tiết nghỉ bồi dưỡng phụ đạo không phép" data-label="Nghỉ BD, PĐ KP" />
+          </div>
+          <div class="indent-line tight flex-line">
+            <span class="star">*</span>
+            <label for="field-ty-le-cc">Tỉ lệ chuyên cần đạt được trong tuần :</label>
+            <input id="field-ty-le-cc" type="text" name="ty_le_cc" class="dotted-input flex-fill" data-label="Tỉ lệ chuyên cần" placeholder="VD: 100%" />
+          </div>
+          <div class="indent-line tight">
+            <span class="star">*</span>
+            <label for="field-dtd-cc"><strong>ĐTĐ<sub>CC</sub>:</strong></label>
+            <input id="field-dtd-cc" type="text" inputmode="decimal" name="dtd_cc" class="dotted-input inline-w-sm center-text num-field" data-max="10" data-label="ĐTĐ_CC" />
+            <span class="hint-text">( ĐTĐ<sub>CC</sub> không vượt quá 10 điểm ).</span>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <p class="sub-title">c, Nền nếp học tập (xếp loại các giờ học: Chính khoá, tự học, học nghề, phụ đạo) trong tuần :</p>
+          <div class="indent-line tight">
+            <span class="star">*</span>
+            <span>Kết quả xếp loại các giờ học :</span>
+          </div>
+
+          <table class="form-table nn-table">
+            <thead>
+              <tr>
+                <th class="col-type">Các loại giờ học</th>
+                <th>Tốt</th>
+                <th>Khá</th>
+                <th>TB</th>
+                <th>Yếu</th>
+                <th>Kém</th>
+                <th class="col-note">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Chính khoá ( sáng, chiều )</td>
+                <td><input type="text" inputmode="numeric" name="ck_tot" aria-label="Chính khóa - Tốt" class="cell-input num-field nn-col-tot" /></td>
+                <td><input type="text" inputmode="numeric" name="ck_kha" aria-label="Chính khóa - Khá" class="cell-input num-field nn-col-kha" /></td>
+                <td><input type="text" inputmode="numeric" name="ck_tb" aria-label="Chính khóa - TB" class="cell-input num-field nn-col-tb" /></td>
+                <td><input type="text" inputmode="numeric" name="ck_yeu" aria-label="Chính khóa - Yếu" class="cell-input num-field nn-col-yeu" /></td>
+                <td><input type="text" inputmode="numeric" name="ck_kem" aria-label="Chính khóa - Kém" class="cell-input num-field nn-col-kem" /></td>
+                <td><input type="text" name="ck_ghichu" aria-label="Chính khóa - Ghi chú" class="cell-input text-left" /></td>
+              </tr>
+              <tr>
+                <td>Tự học ( sáng, chiều, tối)</td>
+                <td><input type="text" inputmode="numeric" name="th_tot" aria-label="Tự học - Tốt" class="cell-input num-field nn-col-tot" /></td>
+                <td><input type="text" inputmode="numeric" name="th_kha" aria-label="Tự học - Khá" class="cell-input num-field nn-col-kha" /></td>
+                <td><input type="text" inputmode="numeric" name="th_tb" aria-label="Tự học - TB" class="cell-input num-field nn-col-tb" /></td>
+                <td><input type="text" inputmode="numeric" name="th_yeu" aria-label="Tự học - Yếu" class="cell-input num-field nn-col-yeu" /></td>
+                <td><input type="text" inputmode="numeric" name="th_kem" aria-label="Tự học - Kém" class="cell-input num-field nn-col-kem" /></td>
+                <td><input type="text" name="th_ghichu" aria-label="Tự học - Ghi chú" class="cell-input text-left" /></td>
+              </tr>
+              <tr>
+                <td>Học nghề</td>
+                <td><input type="text" inputmode="numeric" name="hn_tot" aria-label="Học nghề - Tốt" class="cell-input num-field nn-col-tot" /></td>
+                <td><input type="text" inputmode="numeric" name="hn_kha" aria-label="Học nghề - Khá" class="cell-input num-field nn-col-kha" /></td>
+                <td><input type="text" inputmode="numeric" name="hn_tb" aria-label="Học nghề - TB" class="cell-input num-field nn-col-tb" /></td>
+                <td><input type="text" inputmode="numeric" name="hn_yeu" aria-label="Học nghề - Yếu" class="cell-input num-field nn-col-yeu" /></td>
+                <td><input type="text" inputmode="numeric" name="hn_kem" aria-label="Học nghề - Kém" class="cell-input num-field nn-col-kem" /></td>
+                <td><input type="text" name="hn_ghichu" aria-label="Học nghề - Ghi chú" class="cell-input text-left" /></td>
+              </tr>
+              <tr>
+                <td>Phụ đạo, bồi dưỡng</td>
+                <td><input type="text" inputmode="numeric" name="pd_tot" aria-label="Phụ đạo - Tốt" class="cell-input num-field nn-col-tot" /></td>
+                <td><input type="text" inputmode="numeric" name="pd_kha" aria-label="Phụ đạo - Khá" class="cell-input num-field nn-col-kha" /></td>
+                <td><input type="text" inputmode="numeric" name="pd_tb" aria-label="Phụ đạo - TB" class="cell-input num-field nn-col-tb" /></td>
+                <td><input type="text" inputmode="numeric" name="pd_yeu" aria-label="Phụ đạo - Yếu" class="cell-input num-field nn-col-yeu" /></td>
+                <td><input type="text" inputmode="numeric" name="pd_kem" aria-label="Phụ đạo - Kém" class="cell-input num-field nn-col-kem" /></td>
+                <td><input type="text" name="pd_ghichu" aria-label="Phụ đạo - Ghi chú" class="cell-input text-left" /></td>
+              </tr>
+              <tr class="bold-italic">
+                <td>Tổng cộng số giờ từng loại</td>
+                <td><input type="text" inputmode="numeric" name="sum_tot" aria-label="Tổng giờ - Tốt" class="cell-input num-field auto-target" /></td>
+                <td><input type="text" inputmode="numeric" name="sum_kha" aria-label="Tổng giờ - Khá" class="cell-input num-field auto-target" /></td>
+                <td><input type="text" inputmode="numeric" name="sum_tb" aria-label="Tổng giờ - TB" class="cell-input num-field auto-target" /></td>
+                <td><input type="text" inputmode="numeric" name="sum_yeu" aria-label="Tổng giờ - Yếu" class="cell-input num-field auto-target" /></td>
+                <td><input type="text" inputmode="numeric" name="sum_kem" aria-label="Tổng giờ - Kém" class="cell-input num-field auto-target" /></td>
+                <td><input type="text" name="sum_ghichu" aria-label="Tổng giờ - Ghi chú" class="cell-input text-left" /></td>
+              </tr>
+              <tr class="bold-italic">
+                <td>ĐTĐ của từng loại giờ học</td>
+                <td><input type="text" inputmode="decimal" name="dtd_gio_tot" aria-label="ĐTĐ giờ - Tốt" class="cell-input num-field" /></td>
+                <td><input type="text" inputmode="decimal" name="dtd_gio_kha" aria-label="ĐTĐ giờ - Khá" class="cell-input num-field" /></td>
+                <td><input type="text" inputmode="decimal" name="dtd_gio_tb" aria-label="ĐTĐ giờ - TB" class="cell-input num-field" /></td>
+                <td><input type="text" inputmode="decimal" name="dtd_gio_yeu" aria-label="ĐTĐ giờ - Yếu" class="cell-input num-field" /></td>
+                <td><input type="text" inputmode="decimal" name="dtd_gio_kem" aria-label="ĐTĐ giờ - Kém" class="cell-input num-field" /></td>
+                <td><input type="text" name="dtd_gio_ghichu" aria-label="ĐTĐ giờ - Ghi chú" class="cell-input text-left" /></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="indent-line tight">
+            <span class="star">*</span>
+            <label for="field-dtd-nn"><strong>ĐTĐ<sub>NN</sub> :</strong></label>
+            <input id="field-dtd-nn" type="text" inputmode="decimal" name="dtd_nn" class="dotted-input inline-w-sm center-text num-field" data-max="10" data-label="ĐTĐ_NN" />
+            <span class="hint-text">( không vượt quá 10 điểm ).</span>
+          </div>
+
+          <div class="box-row">
+            <div>
+              <span class="star">*</span>
+              <strong>ĐTĐ<sub>HT</sub></strong>
+              <span class="hint-text">( không quá 9,0 điểm )</span>
+            </div>
+            <div class="score-box-wrap">
+              <span class="star">*</span>
+              <label for="field-dtd-ht"><strong>ĐTĐ<sub>HT</sub></strong></label>
+              <input id="field-dtd-ht" type="text" inputmode="decimal" name="dtd_ht" class="score-box num-field" data-max="9" data-label="ĐTĐ_HT" />
+            </div>
+          </div>
+        </div>
+
+        <h4 class="sec-num mt-sm">2, Các HĐ NT và GDNGLL</h4>
+
+        <div class="sub-block">
+          <label for="field-hd-nk" class="sub-title block-label">a, Các HĐ ngoại khoá đã thực hiện trong giờ sinh hoạt lớp:</label>
+          <textarea id="field-hd-nk" name="hd_ngoai_khoa" class="dotted-textarea" rows="3" placeholder="Nhập các hoạt động ngoại khoá đã thực hiện..."></textarea>
+        </div>
+
+        <div class="sub-block">
+          <p class="sub-title">b, ĐTĐ từng hoạt động</p>
+          <table class="form-table act-table">
+            <thead>
+              <tr>
+                <th class="col-tt">TT</th>
+                <th class="col-act">Các hoạt động</th>
+                <th class="col-score">Điểm</th>
+                <th class="col-tt">TT</th>
+                <th class="col-act">Các hoạt động</th>
+                <th class="col-score">Điểm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="center-text">1</td>
+                <td>Lao động</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_1" aria-label="Điểm Lao động" class="cell-input num-field hd-score" data-max="10" /></td>
+                <td class="center-text">7</td>
+                <td>TD giữa giờ</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_7" aria-label="Điểm TD giữa giờ" class="cell-input num-field hd-score" data-max="10" /></td>
+              </tr>
+              <tr>
+                <td class="center-text">2</td>
+                <td>VS lớp học</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_2" aria-label="Điểm VS lớp học" class="cell-input num-field hd-score" data-max="10" /></td>
+                <td class="center-text">8</td>
+                <td>TTANKTX</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_8" aria-label="Điểm TTANKTX" class="cell-input num-field hd-score" data-max="10" /></td>
+              </tr>
+              <tr>
+                <td class="center-text">3</td>
+                <td>VS khu vực</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_3" aria-label="Điểm VS khu vực" class="cell-input num-field hd-score" data-max="10" /></td>
+                <td class="center-text">9</td>
+                <td>Nếp sống văn minh</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_9" aria-label="Điểm Nếp sống văn minh" class="cell-input num-field hd-score" data-max="10" /></td>
+              </tr>
+              <tr>
+                <td class="center-text">4</td>
+                <td>VS ăn uống</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_4" aria-label="Điểm VS ăn uống" class="cell-input num-field hd-score" data-max="10" /></td>
+                <td class="center-text">10</td>
+                <td>Gửi và sử dụng ĐTDĐ, Ipad</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_10" aria-label="Điểm Gửi và sử dụng ĐTDĐ, Ipad" class="cell-input num-field hd-score" data-max="10" /></td>
+              </tr>
+              <tr>
+                <td class="center-text">5</td>
+                <td>VS nội vụ phòng ở</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_5" aria-label="Điểm VS nội vụ phòng ở" class="cell-input num-field hd-score" data-max="10" /></td>
+                <td class="center-text">11</td>
+                <td><input type="text" name="hd_ten_11" aria-label="Tên hoạt động 11" class="cell-input text-left" placeholder="VD: Trồng rau" /></td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_11" aria-label="Điểm hoạt động 11" class="cell-input num-field hd-score" data-max="10" /></td>
+              </tr>
+              <tr>
+                <td class="center-text">6</td>
+                <td>TD sáng</td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_6" aria-label="Điểm TD sáng" class="cell-input num-field hd-score" data-max="10" /></td>
+                <td class="center-text">12</td>
+                <td><input type="text" name="hd_ten_12" aria-label="Tên hoạt động 12" class="cell-input text-left" placeholder="VD: Thời sự" /></td>
+                <td><input type="text" inputmode="decimal" name="hd_diem_12" aria-label="Điểm hoạt động 12" class="cell-input num-field hd-score" data-max="10" /></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="box-row mt-xs">
+            <div class="sub-title no-margin">
+              c, ĐTĐ các HĐ NT&amp; NGLL <span class="hint-text not-italic">( không quá 10 điểm )</span>
+            </div>
+            <div class="score-box-wrap">
+              <label for="field-dtd-ng"><strong>ĐTĐ<sub>NG</sub> :</strong></label>
+              <input id="field-dtd-ng" type="text" inputmode="decimal" name="dtd_ng" class="score-box num-field" data-max="10" data-label="ĐTĐ_NG" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TRANG 2 ==================== -->
+      <section class="a4-page" id="page2" aria-label="Trang 2">
+        <div class="page-tag no-print">Trang 2 / 2</div>
+
+        <h3 class="sec-roman">II/ Điểm thi đua chung trong tuần</h3>
+
+        <div class="sub-block">
+          <p class="sub-title">
+            1, Tổng điểm thi đua HT và HĐNT-NGLL gọi là điểm thi đua chung, viết tắt là ĐTĐ<sub>C</sub>
+            <span class="not-bold-italic">(không vượt quá 47,0 điểm):</span>
+          </p>
+          <div class="box-row">
+            <div><span class="star">*</span> Điểm thi đua chung:</div>
+            <div class="score-box-wrap">
+              <span class="star">*</span>
+              <label for="field-dtd-c"><strong>ĐTĐ<sub>C</sub> :</strong></label>
+              <input id="field-dtd-c" type="text" inputmode="decimal" name="dtd_c" class="score-box num-field" data-max="47" data-label="ĐTĐ_C" />
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <p class="sub-title">2, Điểm thưởng, điểm phạt</p>
+
+          <div class="indent-line tight">
+            <span class="star">*</span>
+            <strong class="italic">Điểm thưởng :</strong>
+          </div>
+          <div class="indent-line tight flex-line">
+            <label for="field-dt-ct">- Điểm thưởng do vượt chỉ tiêu (từng HĐ):</label>
+            <input id="field-dt-ct" type="text" name="dt_chi_tiet" class="dotted-input flex-fill" />
+          </div>
+          <div class="box-row tight">
+            <div class="flex-line flex-fill">
+              <label for="field-tong-dt">- Tổng điểm thưởng :</label>
+              <input id="field-tong-dt" type="text" inputmode="decimal" name="tong_dt_text" class="dotted-input inline-w-md center-text num-field" />
+            </div>
+            <div class="score-box-wrap">
+              <span class="star">*</span>
+              <label for="field-dt"><strong>ĐT:</strong></label>
+              <input id="field-dt" type="text" inputmode="decimal" name="dt" class="score-box num-field" data-label="Điểm thưởng (ĐT)" />
+            </div>
+          </div>
+
+          <div class="indent-line tight mt-xs">
+            <span class="star">*</span>
+            <strong class="italic">Điểm phạt ( ĐP):</strong>
+          </div>
+          <div class="indent-line tight flex-line">
+            <label for="field-dp-ct">- Điểm phạt từng loại :</label>
+            <input id="field-dp-ct" type="text" name="dp_chi_tiet" class="dotted-input flex-fill" />
+          </div>
+          <div class="box-row tight">
+            <div class="flex-line flex-fill">
+              <label for="field-tong-dp">- Tổng điểm phạt:</label>
+              <input id="field-tong-dp" type="text" inputmode="decimal" name="tong_dp_text" class="dotted-input inline-w-md center-text num-field" />
+            </div>
+            <div class="score-box-wrap">
+              <span class="star">*</span>
+              <label for="field-dp"><strong>ĐP</strong></label>
+              <input id="field-dp" type="text" inputmode="decimal" name="dp" class="score-box num-field" data-label="Điểm phạt (ĐP)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <p class="sub-title">3, Điểm thi đua tuần</p>
+          <p class="indent-line tight">
+            <span class="star">*</span>
+            <strong>Tổng điểm thi đua chung và điểm thưởng, điểm phạt (nếu có) gọi là điểm thi đua tuần ( ĐTĐ<sub>T</sub> ) :</strong>
+          </p>
+          <div class="box-row mt-xs">
+            <div class="formula-text">
+              ĐTĐ<sub>T</sub> = ( ĐTĐ<sub>C</sub> + ĐT - ĐP )
+            </div>
+            <div class="score-box-wrap">
+              <span class="star">*</span>
+              <label for="field-dtd-t"><strong>ĐTĐ<sub>T</sub></strong></label>
+              <input id="field-dtd-t" type="text" inputmode="decimal" name="dtd_t" class="score-box num-field auto-target" data-label="ĐTĐ_T" />
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-block mt-sm">
+          <h3 class="sec-roman">III/ Danh sách học sinh đề nghị tuyên dương</h3>
+          <label for="field-ds-td" class="italic hint-block block-label">(không quá 10% sĩ số lớp; ghi rõ họ tên, thành tích thật nổi bật trong tuần)</label>
+          <textarea id="field-ds-td" name="ds_tuyen_duong" class="dotted-textarea" rows="3" placeholder="Họ tên học sinh và thành tích nổi bật..."></textarea>
+        </div>
+
+        <h2 class="sec-a mt-sm">B, KẾ HOẠCH THI ĐUA TUẦN TIẾP THEO <span class="normal-text">(Do GVCN ghi):</span></h2>
+        <h3 class="sec-roman italic-bold">I, Chỉ tiêu thi đua cần phấn đấu</h3>
+        <div class="sub-block">
+          <label for="field-ct-ht" class="plain-label block-label">1, Học tập :</label>
+          <textarea id="field-ct-ht" name="chi_tieu_ht" class="dotted-textarea" rows="2" placeholder="VD: ≥ 8,7"></textarea>
+          <label for="field-ct-nt" class="plain-label block-label mt-xs">2, Các HĐ nội trú và NGLL</label>
+          <textarea id="field-ct-nt" name="chi_tieu_nt" class="dotted-textarea" rows="2" placeholder="VD: ≥ 9,5"></textarea>
+        </div>
+
+        <h3 class="sec-roman italic-bold mt-xs">II, Các biện pháp thúc đẩy phong trào thi đua của tập thể (lớp, chi đoàn )</h3>
+        <div class="sub-block">
+          <label for="field-bp-ht" class="sub-title block-label">1, Các biện pháp thúc đẩy phong trào thi đua học tập</label>
+          <textarea id="field-bp-ht" name="bp_ht" class="dotted-textarea" rows="3" placeholder="Nhập các biện pháp thúc đẩy học tập..."></textarea>
+          <label for="field-bp-khac" class="sub-title block-label mt-xs">2, Các biện pháp thúc đẩy các phong trào thi đua khác</label>
+          <textarea id="field-bp-khac" name="bp_khac" class="dotted-textarea" rows="3" placeholder="Nhập các biện pháp thúc đẩy phong trào khác..."></textarea>
+        </div>
+
+        <h2 class="sec-a mt-sm"><label for="field-de-nghi">C, ĐỀ NGHỊ VỚI NHÀ TRƯỜNG</label></h2>
+        <textarea id="field-de-nghi" name="de_nghi" class="dotted-textarea" rows="2" placeholder="VD: Không"></textarea>
+
+        <p class="form-note">
+          * <strong><em>Lưu ý</em></strong> : <em>Yêu cầu các lớp phải thống kê, ghi thật đầy đủ thông tin vào các dòng, các cột mục ở phiếu thông tin. Nếu không có TT thì ghi là 0 (không để trống ở bất cứ cột nào)</em>
+        </p>
+
+        <div class="signatures">
+          <div class="sig-col">
+            <div class="sig-role">BT chi đoàn</div>
+            <div class="sig-space"></div>
+            <input type="text" name="ten_bt" class="sig-name-input" aria-label="Họ tên Bí thư chi đoàn" placeholder="(Ký, ghi rõ họ tên)" />
+          </div>
+          <div class="sig-col">
+            <div class="sig-role">Lớp trưởng</div>
+            <div class="sig-space"></div>
+            <input type="text" name="ten_lt" class="sig-name-input" aria-label="Họ tên Lớp trưởng" placeholder="(Ký, ghi rõ họ tên)" />
+          </div>
+          <div class="sig-col">
+            <div class="sig-role">GVCN</div>
+            <div class="sig-space"></div>
+            <input type="text" name="ten_gvcn" class="sig-name-input" aria-label="Họ tên GVCN" placeholder="(Ký, ghi rõ họ tên)" />
+          </div>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <!-- ==================== CLOUD DRAWER ==================== -->
+  <div class="drawer-backdrop no-print" id="drawerBackdrop" hidden></div>
+  <aside class="cloud-drawer no-print" id="cloudDrawer" aria-label="Kho phiếu lưu trữ trên máy chủ" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2>Kho phiếu máy chủ</h2>
+        <p class="drawer-sub">Lưu trữ trực tuyến PostgreSQL · Đồng bộ mọi thiết bị</p>
+      </div>
+      <button type="button" class="icon-close-btn" id="closeDrawerBtn" aria-label="Đóng kho phiếu">✕</button>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <span class="stat-val" id="statTotalReports">0</span>
+        <span class="stat-lbl">Phiếu đã lưu</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="statTotalClasses">0</span>
+        <span class="stat-lbl">Số lớp</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-val" id="statAvgScore">—</span>
+        <span class="stat-lbl">TB ĐTĐ<sub>T</sub></span>
+      </div>
+    </div>
+
+    <div class="drawer-filters">
+      <input type="search" id="searchInput" class="ui-input" placeholder="Tìm theo tuần, lớp, tiêu đề..." aria-label="Tìm phiếu" />
+      <input type="text" id="filterClassInput" class="ui-input filter-lop" placeholder="Lớp..." aria-label="Lọc theo lớp" />
+      <button type="button" class="btn btn-secondary" id="refreshListBtn" title="Làm mới danh sách">Tải lại</button>
+    </div>
+
+    <div class="drawer-list" id="reportsList" role="list">
+      <div class="empty-state">Đang tải danh sách từ máy chủ...</div>
+    </div>
+  </aside>
+
+  <!-- ==================== SAVE MODAL ==================== -->
+  <div class="modal-backdrop no-print" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="saveModalTitle">Lưu phiếu lên máy chủ</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="saveModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="saveTitleInput" class="ui-label">Tên phiếu</label>
+          <input type="text" id="saveTitleInput" class="ui-input" maxlength="120" placeholder="VD: Tuần 16 - 11A2" />
+        </div>
+
+        <div class="field-group" id="saveModeGroup" hidden>
+          <span class="ui-label">Chế độ lưu</span>
+          <div class="radio-row">
+            <label class="radio-card">
+              <input type="radio" name="saveMode" value="update" checked />
+              <span>Cập nhật phiếu đang mở</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="saveMode" value="create" />
+              <span>Tạo bản mới trên máy chủ</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group" id="currentPinGroup" hidden>
+          <label for="saveCurrentPin" class="ui-label">Mã PIN hiện tại (bắt buộc vì phiếu đã khóa)</label>
+          <input type="password" id="saveCurrentPin" class="ui-input" autocomplete="off" placeholder="Nhập mã PIN đang bảo vệ phiếu" />
+        </div>
+
+        <div class="field-group">
+          <label for="saveNewPin" class="ui-label" id="saveNewPinLabel">Mã PIN bảo vệ sửa/xóa (tuỳ chọn, 4–32 ký tự)</label>
+          <input type="password" id="saveNewPin" class="ui-input" autocomplete="new-password" placeholder="Để trống nếu cho phép mọi người cùng sửa" />
+          <p class="ui-hint" id="savePinHint">Nếu đặt PIN, người khác vẫn xem/in được phiếu nhưng cần nhập PIN khi sửa hoặc xóa.</p>
+        </div>
+
+        <p class="form-error" id="saveModalError" role="alert" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="saveModal">Hủy</button>
+        <button type="button" class="btn btn-primary" id="confirmSaveBtn">Lưu lên máy chủ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM / PIN MODAL ==================== -->
+  <div class="modal-backdrop no-print" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Xác nhận</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="confirmModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="modal-msg"></p>
+        <div class="field-group" id="confirmPinGroup" hidden>
+          <label for="confirmPinInput" class="ui-label">Nhập mã PIN của phiếu để xác nhận</label>
+          <input type="password" id="confirmPinInput" class="ui-input" autocomplete="off" placeholder="Mã PIN..." />
+        </div>
+        <p class="form-error" id="confirmModalError" role="alert" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirmModal">Hủy</button>
+        <button type="button" class="btn btn-danger" id="confirmActionBtn">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast no-print" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
