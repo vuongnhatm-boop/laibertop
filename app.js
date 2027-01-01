@@ -57,10 +57,12 @@
 
   let activeReport = null; // { id, title, is_locked, lop, tuan }
   let serverOnline = false;
-  let lastFocusedEl = null;
+  const focusStack = [];
   let toastTimer = null;
   let pendingConfirmHandler = null;
   let searchDebounce = null;
+  let listFetchSeq = 0;
+  let listAbortCtrl = null;
 
   const getFields = () => Array.from(form.querySelectorAll("input[name], textarea[name]"));
 
@@ -195,9 +197,11 @@
       const val = parseNum(el.value);
       if (val !== null && val > maxVal) {
         el.classList.add("over-limit");
+        el.setAttribute("aria-invalid", "true");
         warnings.push(`${el.dataset.label || el.name} (${formatNum(val)} > ${formatNum(maxVal)})`);
       } else {
         el.classList.remove("over-limit");
+        el.removeAttribute("aria-invalid");
       }
     }
     warningSummary.textContent = warnings.length
@@ -221,9 +225,13 @@
       if (cpNums.length > 0 || kpNums.length > 0) {
         const sumCP = cpNums.reduce((a, b) => a + b, 0);
         const sumKP = kpNums.reduce((a, b) => a + b, 0);
-        if (cpNums.length > 0) form.elements["tong_cp"].value = formatNum(sumCP);
-        if (kpNums.length > 0) form.elements["tong_kp"].value = formatNum(sumKP);
+        form.elements["tong_cp"].value = cpNums.length > 0 ? formatNum(sumCP) : "";
+        form.elements["tong_kp"].value = kpNums.length > 0 ? formatNum(sumKP) : "";
         form.elements["tong_nghi"].value = formatNum(sumCP + sumKP);
+      } else if (changedEl) {
+        form.elements["tong_cp"].value = "";
+        form.elements["tong_kp"].value = "";
+        form.elements["tong_nghi"].value = "";
       }
     }
 
@@ -234,6 +242,8 @@
         const nums = inputs.map((f) => parseNum(f.value)).filter((n) => n !== null);
         if (nums.length > 0) {
           form.elements[`sum_${col}`].value = formatNum(nums.reduce((a, b) => a + b, 0));
+        } else if (changedEl) {
+          form.elements[`sum_${col}`].value = "";
         }
       }
     }
@@ -255,13 +265,35 @@
       const dp = parseNum(form.elements["dp"].value) ?? 0;
       if (dtdC !== null) {
         form.elements["dtd_t"].value = formatNum(dtdC + dt - dp);
+      } else if (changedEl && changedEl.name === "dtd_c") {
+        form.elements["dtd_t"].value = "";
       }
     }
   }
 
   // ================= MODAL & DRAWER HELPERS =================
+  function getActiveDialog() {
+    if (!confirmModal.hidden) return confirmModal;
+    if (!saveModal.hidden) return saveModal;
+    if (cloudDrawer.classList.contains("is-open")) return cloudDrawer;
+    return null;
+  }
+
+  function pushFocus() {
+    if (document.activeElement && typeof document.activeElement.focus === "function") {
+      focusStack.push(document.activeElement);
+    }
+  }
+
+  function popFocus() {
+    const prev = focusStack.pop();
+    if (prev && typeof prev.focus === "function" && document.contains(prev)) {
+      prev.focus();
+    }
+  }
+
   function openModal(modalEl, focusSelector = null) {
-    lastFocusedEl = document.activeElement;
+    pushFocus();
     modalEl.hidden = false;
     if (focusSelector) {
       const target = modalEl.querySelector(focusSelector);
@@ -271,9 +303,7 @@
 
   function closeModal(modalEl) {
     modalEl.hidden = true;
-    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
-      lastFocusedEl.focus();
-    }
+    popFocus();
   }
 
   function openConfirm({ title, message, confirmText = "Xác nhận", requirePin = false, danger = true, onConfirm }) {
@@ -286,12 +316,13 @@
     confirmModalError.hidden = true;
     confirmModalError.textContent = "";
     pendingConfirmHandler = onConfirm;
-    openModal(confirmModal, requirePin ? "#confirmPinInput" : "#confirmActionBtn");
+    openModal(confirmModal, requirePin ? "#confirmPinInput" : '[data-close-modal="confirmModal"]');
   }
 
   function openDrawer() {
-    lastFocusedEl = document.activeElement;
+    pushFocus();
     drawerBackdrop.hidden = false;
+    cloudDrawer.removeAttribute("inert");
     cloudDrawer.classList.add("is-open");
     cloudDrawer.setAttribute("aria-hidden", "false");
     openDrawerBtn.setAttribute("aria-expanded", "true");
@@ -301,12 +332,11 @@
 
   function closeDrawer() {
     drawerBackdrop.hidden = true;
+    cloudDrawer.setAttribute("inert", "");
     cloudDrawer.classList.remove("is-open");
     cloudDrawer.setAttribute("aria-hidden", "true");
     openDrawerBtn.setAttribute("aria-expanded", "false");
-    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
-      lastFocusedEl.focus();
-    }
+    popFocus();
   }
 
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
@@ -328,6 +358,36 @@
       if (!saveModal.hidden) closeModal(saveModal);
       else if (!confirmModal.hidden) closeModal(confirmModal);
       else if (cloudDrawer.classList.contains("is-open")) closeDrawer();
+      return;
+    }
+    if (e.key === "Enter" && !e.shiftKey) {
+      if (!saveModal.hidden && document.activeElement?.tagName === "INPUT" && document.activeElement.type !== "radio") {
+        e.preventDefault();
+        confirmSaveBtn.click();
+        return;
+      }
+      if (!confirmModal.hidden && document.activeElement === confirmPinInput) {
+        e.preventDefault();
+        confirmActionBtn.click();
+        return;
+      }
+    }
+    if (e.key === "Tab") {
+      const activeDialog = getActiveDialog();
+      if (!activeDialog) return;
+      const focusable = Array.from(
+        activeDialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 
@@ -386,16 +446,24 @@
       return;
     }
 
+    const seq = ++listFetchSeq;
+    if (listAbortCtrl) listAbortCtrl.abort();
+    listAbortCtrl = new AbortController();
+
     reportsList.innerHTML = '<div class="empty-state">Đang tải dữ liệu từ máy chủ...</div>';
     try {
       const q = new URLSearchParams();
       if (searchInput.value.trim()) q.set("search", searchInput.value.trim());
       if (filterClassInput.value.trim()) q.set("lop", filterClassInput.value.trim());
-      const data = await apiRequest(`/api/reports?${q.toString()}`);
+      const data = await apiRequest(`/api/reports?${q.toString()}`, {
+        signal: listAbortCtrl.signal
+      });
+      if (seq !== listFetchSeq) return;
       setCloudState(true, "Máy chủ trực tuyến");
       applyStats(data.stats);
       renderReportsList(data.items || []);
     } catch (err) {
+      if (err?.name === "AbortError" || seq !== listFetchSeq) return;
       reportsList.innerHTML = `<div class="empty-state">Không tải được danh sách: ${escapeHtml(err.message)}</div>`;
       setCloudState(false, "Ngoại tuyến");
     }
@@ -504,6 +572,7 @@
       };
       applyFormData(rep.payload || {});
       runAutoCalc(null);
+      saveDraft();
       updateDocBadge();
       updateUrlParam(rep.id);
       if (cloudDrawer.classList.contains("is-open")) closeDrawer();
@@ -839,18 +908,27 @@
   importJsonInput.addEventListener("change", (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 256 * 1024) {
+      showToast("File JSON quá lớn (tối đa 256 KB).", "error");
+      importJsonInput.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("INVALID_JSON_OBJECT");
+        }
         activeReport = null;
         updateUrlParam(null);
         applyFormData(parsed);
         runAutoCalc(null);
+        saveDraft();
         updateDocBadge();
         showToast(`Đã nhập dữ liệu từ "${file.name}"`, "success");
       } catch {
-        showToast("File JSON không hợp lệ.", "error");
+        showToast("File JSON không hợp lệ hoặc sai định dạng phiếu.", "error");
       }
       importJsonInput.value = "";
     };
@@ -879,7 +957,9 @@
 
   const initialId = new URLSearchParams(window.location.search).get("id");
   if (initialId && window.location.protocol !== "file:") {
-    loadReportById(initialId, true);
+    loadReportById(initialId, false);
   }
+  window.addEventListener("online", checkHealth);
+  window.addEventListener("offline", () => setCloudState(false, "Ngoại tuyến (nháp cục bộ)"));
   checkHealth();
 })();

@@ -102,14 +102,14 @@
             <div class="school-name">TRƯỜNG PTDTNT THPT LÀO CAI</div>
             <div class="class-line">
               <label for="field-lop">Lớp:</label>
-              <input id="field-lop" type="text" name="lop" class="dotted-input inline-w-sm" data-label="Lớp" placeholder="VD: 11A2" />
+              <input id="field-lop" type="text" name="lop" maxlength="40" class="dotted-input inline-w-sm" data-label="Lớp" placeholder="VD: 11A2" />
             </div>
           </div>
           <div class="doc-title-block">
             <h1>PHIẾU THÔNG TIN NĂM HỌC 2026 – 2027</h1>
             <div class="week-line">
               <label for="field-tuan" class="bold">TUẦN:</label>
-              <input id="field-tuan" type="text" name="tuan" class="dotted-input inline-w-xs center-text" data-label="Tuần" placeholder="16" />
+              <input id="field-tuan" type="text" name="tuan" maxlength="20" class="dotted-input inline-w-xs center-text" data-label="Tuần" placeholder="16" />
             </div>
           </div>
         </div>
@@ -491,7 +491,7 @@
 
   <!-- ==================== CLOUD DRAWER ==================== -->
   <div class="drawer-backdrop no-print" id="drawerBackdrop" hidden></div>
-  <aside class="cloud-drawer no-print" id="cloudDrawer" aria-label="Kho phiếu lưu trữ trên máy chủ" aria-hidden="true">
+  <aside class="cloud-drawer no-print" id="cloudDrawer" role="dialog" aria-modal="true" aria-label="Kho phiếu lưu trữ trên máy chủ" aria-hidden="true" inert>
     <div class="drawer-header">
       <div>
         <h2>Kho phiếu máy chủ</h2>

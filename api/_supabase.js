@@ -108,6 +108,7 @@ export async function callRpc(fnName, args = {}) {
   const { url, key } = getSupabaseConfig();
   const response = await fetch(`${url}/rest/v1/rpc/${fnName}`, {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: {
       "Content-Type": "application/json",
       apikey: key,
@@ -168,8 +169,8 @@ export function sanitizePayload(input) {
   const clean = {};
   for (const [k, v] of Object.entries(input)) {
     if (!ALLOWED_FIELD_KEYS.has(k)) continue;
+    if (v !== null && v !== undefined && typeof v === "object") continue;
     const str = v == null ? "" : String(v);
-    // Longer cap for multiline text areas, tighter cap for short fields
     const maxLen = ["hd_ngoai_khoa", "ds_tuyen_duong", "bp_ht", "bp_khac", "chi_tieu_ht", "chi_tieu_nt", "de_nghi"].includes(k)
       ? 2000
       : 200;
@@ -179,25 +180,54 @@ export function sanitizePayload(input) {
 }
 
 export async function readJsonBody(req) {
-  if (req.body && typeof req.body === "object") return req.body;
-  if (typeof req.body === "string") {
-    return req.body ? JSON.parse(req.body) : {};
-  }
-  const chunks = [];
-  let total = 0;
-  for await (const chunk of req) {
-    total += chunk.length;
-    if (total > 128 * 1024) {
-      const err = new Error("PAYLOAD_TOO_LARGE");
-      err.status = 413;
-      err.code = "PAYLOAD_TOO_LARGE";
-      err.publicMessage = "Nội dung gửi lên vượt quá giới hạn 128 KB.";
-      throw err;
+  let parsed = null;
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === "string") {
+      if (Buffer.byteLength(req.body, "utf8") > 128 * 1024) {
+        const err = new Error("PAYLOAD_TOO_LARGE");
+        err.status = 413;
+        err.code = "PAYLOAD_TOO_LARGE";
+        err.publicMessage = "Nội dung gửi lên vượt quá giới hạn 128 KB.";
+        throw err;
+      }
+      parsed = req.body ? JSON.parse(req.body) : {};
+    } else {
+      const size = Buffer.byteLength(JSON.stringify(req.body), "utf8");
+      if (size > 128 * 1024) {
+        const err = new Error("PAYLOAD_TOO_LARGE");
+        err.status = 413;
+        err.code = "PAYLOAD_TOO_LARGE";
+        err.publicMessage = "Nội dung gửi lên vượt quá giới hạn 128 KB.";
+        throw err;
+      }
+      parsed = req.body;
     }
-    chunks.push(chunk);
+  } else {
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of req) {
+      total += chunk.length;
+      if (total > 128 * 1024) {
+        const err = new Error("PAYLOAD_TOO_LARGE");
+        err.status = 413;
+        err.code = "PAYLOAD_TOO_LARGE";
+        err.publicMessage = "Nội dung gửi lên vượt quá giới hạn 128 KB.";
+        throw err;
+      }
+      chunks.push(chunk);
+    }
+    const raw = Buffer.concat(chunks).toString("utf8");
+    parsed = raw ? JSON.parse(raw) : {};
   }
-  const raw = Buffer.concat(chunks).toString("utf8");
-  return raw ? JSON.parse(raw) : {};
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    const err = new Error("INVALID_JSON");
+    err.status = 400;
+    err.code = "INVALID_JSON";
+    err.publicMessage = "Nội dung JSON gửi lên phải là một object hợp lệ.";
+    throw err;
+  }
+  return parsed;
 }
 
 export function sendJson(res, status, payload) {

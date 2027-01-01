@@ -31,7 +31,7 @@ body {
   margin: 0;
   padding: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg-canvas);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -585,7 +585,7 @@ body {
 
 .a4-page input::placeholder,
 .a4-page textarea::placeholder {
-  color: #8c98a8;
+  color: #596575;
   font-style: italic;
   font-size: 10.5pt;
 }
@@ -594,7 +594,6 @@ body {
   border: none;
   border-bottom: 1px dotted #222;
   padding: 0 4px 1px;
-  outline: none;
   line-height: 1.25;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -602,6 +601,15 @@ body {
 .dotted-input:focus {
   background: #eff6ff;
   border-bottom: 1.5px solid var(--accent);
+}
+
+.dotted-input:focus-visible,
+.dotted-textarea:focus-visible,
+.score-box:focus-visible,
+.cell-input:focus-visible,
+.sig-name-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .inline-w-xs {
@@ -619,7 +627,6 @@ body {
 .dotted-textarea {
   width: 100%;
   border: none;
-  outline: none;
   resize: vertical;
   padding: 0 4px;
   line-height: 24px;
@@ -633,6 +640,8 @@ body {
   background-attachment: local;
   background-position: 0 0;
   transition: background-color 0.15s;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .dotted-textarea:focus {
@@ -666,7 +675,6 @@ body {
   text-align: center;
   font-weight: 700;
   font-size: 13pt;
-  outline: none;
   padding: 2px 4px;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -741,9 +749,8 @@ body {
 
 .cell-input {
   width: 100%;
-  height: 22px;
+  height: 24px;
   border: none;
-  outline: none;
   text-align: center;
   padding: 0 3px;
   font-size: 11.5pt;
@@ -781,7 +788,6 @@ body {
 .sig-name-input {
   width: 100%;
   border: none;
-  outline: none;
   text-align: center;
   font-size: 12pt;
   padding: 2px 4px;
@@ -810,11 +816,15 @@ body {
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
+  visibility: hidden;
+  pointer-events: none;
   transform: translateX(100%);
-  transition: transform 0.22s ease;
+  transition: transform 0.22s ease, visibility 0.22s ease;
 }
 
 .cloud-drawer.is-open {
+  visibility: visible;
+  pointer-events: auto;
   transform: translateX(0);
 }
 
@@ -1025,10 +1035,14 @@ body {
   display: grid;
   place-items: center;
   padding: 16px;
+  overflow-y: auto;
 }
 
 .modal-card {
   width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
   background: #fff;
   border-radius: 12px;
   box-shadow: var(--shadow-float);
@@ -1057,6 +1071,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
 }
 
 .modal-footer {
@@ -1125,8 +1140,10 @@ body {
 .toast {
   position: fixed;
   bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 16px;
+  right: 16px;
+  width: fit-content;
+  margin-inline: auto;
   z-index: 100;
   padding: 10px 16px;
   border-radius: 10px;
@@ -1221,7 +1238,9 @@ body {
     height: 297mm !important;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 12mm 14mm 12mm 14mm !important;
+    padding: 9mm 12mm 9mm 12mm !important;
+    font-size: 11pt !important;
+    line-height: 1.24 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
     page-break-after: always;
@@ -1234,9 +1253,71 @@ body {
     break-after: auto;
   }
 
+  .doc-title-block h1 {
+    font-size: 12.5pt !important;
+  }
+
+  .sec-a,
+  .sec-roman,
+  .sec-num {
+    font-size: 11.2pt !important;
+    margin-top: 5px !important;
+    margin-bottom: 1px !important;
+  }
+
+  .form-table {
+    font-size: 10.5pt !important;
+    margin: 2px 0 4px !important;
+  }
+
+  .form-table th,
+  .form-table td {
+    padding: 2px 4px !important;
+  }
+
+  .cell-input {
+    height: 18px !important;
+    font-size: 10.5pt !important;
+  }
+
+  .score-box {
+    height: 24px !important;
+    width: 66px !important;
+    font-size: 11.5pt !important;
+  }
+
+  .dotted-textarea {
+    resize: none !important;
+    line-height: 19px !important;
+    max-height: 62px !important;
+    overflow: hidden !important;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 18px,
+      #333 18px,
+      #333 19px
+    ) !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .sig-space {
+    height: 46px !important;
+  }
+
+  .form-note {
+    margin: 8px 0 6px !important;
+    font-size: 10.2pt !important;
+  }
+
   .a4-page input,
-  .a4-page textarea {
+  .a4-page textarea,
+  .a4-page input:focus,
+  .a4-page textarea:focus {
     color: #000 !important;
+    background-color: transparent !important;
+    outline: none !important;
   }
 
   .a4-page input::placeholder,
@@ -1249,9 +1330,5 @@ body {
     background: transparent !important;
     border-color: #000 !important;
     color: #000 !important;
-  }
-
-  .dotted-textarea {
-    resize: none;
   }
 }

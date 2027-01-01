@@ -24,12 +24,14 @@ export default async function handler(req, res) {
       const limitRaw = Number.parseInt(url.searchParams.get("limit") || "50", 10);
       const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(limitRaw, 100)) : 50;
 
-      const items = await callRpc("laibertop_list_reports", {
-        p_search: search,
-        p_lop: lop,
-        p_limit: limit
-      });
-      const stats = await callRpc("laibertop_stats");
+      const [items, stats] = await Promise.all([
+        callRpc("laibertop_list_reports", {
+          p_search: search,
+          p_lop: lop,
+          p_limit: limit
+        }),
+        callRpc("laibertop_stats")
+      ]);
 
       sendJson(res, 200, {
         ok: true,
